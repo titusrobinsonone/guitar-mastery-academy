@@ -1,0 +1,11 @@
+{
+  "name": "guitar-mastery-academy",
+  "private": true,
+  "description": "A structured, mastery-based guitar curriculum that runs entirely in the browser.",
+  "scripts": {
+    "build": "bun build src/main.tsx --outfile app.js --minify --target browser --define process.env.NODE_ENV='\"production\"'",
+    "check": "tsc -p ."
+  },
+  "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "devDependencies": { "typescript": "^5.6.0" }
+}
