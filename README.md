@@ -45,6 +45,20 @@ file per section. The token stays in that browser's storage and is sent only to
 `api.github.com`. The newest edit of each section wins, so let one device finish syncing
 before practising on another. GitHub keeps the gist's revision history.
 
+## AI tutor
+
+The AI Tutor page connects to Claude with your own Claude API key.
+
+1. Create a key in the Claude Console: <https://platform.claude.com/settings/keys>. API usage is
+   billed separately from a Claude subscription.
+2. Open the AI Tutor page in the app, paste the key and choose a model.
+
+The key is stored only in that browser and sent only to `api.anthropic.com`. It is never
+written to the sync gist or to backups, so paste it once per device. Set a spending limit in
+the Console. The tutor reads your practice record (levels, recent mistakes, ear-training
+confusions, plan, journal) to decide what to teach, and can show fretboard diagrams, play
+progressions, start quizzes and keep short notes about how you learn.
+
 ## Moving progress from the copy inside Claude
 
 In the Claude copy open Settings → Export a backup. In this copy open Settings → Restore
@@ -53,7 +67,8 @@ from a file. The two copies do not sync with each other.
 ## Differences from the copy inside Claude
 
 - Works here: installing, offline use, GitHub sync, file download of backups.
-- Works only in Claude: the AI tutor and reading a photo of a textbook's contents page.
+- Works only in Claude: reading a photo of a textbook's contents page. (The AI tutor works in
+  both; inside Claude it needs no key.)
 - Not built in either: microphone pitch detection, standard notation.
 
 ## Build from source

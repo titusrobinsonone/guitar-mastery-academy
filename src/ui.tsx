@@ -4,7 +4,7 @@ import * as T from './theory';
 import * as A from './audio';
 import { Q, Mark, gen, earCfg, DRILL_NAMES } from './drills';
 import { SKILL, TECH, DOMS, BOOKS } from './data';
-import { S, useStore, recordK, recordP, logFb, logEar, recOf, level, LEVELS, thrOf, minQ, dueOf, fmtDay, unlocked, KResult, today, dnum } from './store';
+import { S, useStore, recordK, recordP, logFb, logEar, logMiss, recOf, level, LEVELS, thrOf, minQ, dueOf, fmtDay, unlocked, KResult, today, dnum } from './store';
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
 // ---------- navigation (plain #name hashes)
@@ -284,6 +284,7 @@ export function DrillRunner({ make, count, exam, onDone, onCancel }: { make: (i:
     const explain = q.explain(sel);
     r.items.push({ prompt: q.prompt, ok, your, correct, explain, type: q.type, skill: (q as any).skill });
     if (q.pos) logFb(q.pos, ok, ms);
+    if (!ok && q.kind !== 'self') logMiss(q.type || 'question', q.prompt, your, correct);
     if (q.ear) logEar(q.type || 'ear', q.tag || '', q.tagOf && typeof sel === 'number' ? q.tagOf(sel) : '', ok);
     setAns({ ok, sel, explain, correct });
     if (exam) setTimeout(next, 650);

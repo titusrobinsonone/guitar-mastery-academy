@@ -257,67 +257,6 @@ export function Journal() {
   );
 }
 
-// ================= AI Tutor
-function Attachment({ a }: { a: any }) {
-  if (a.t === 'fb') { const r = T.parseNote(a.root); if (!r) return null; const isScale = a.kind === 'scale'; const type = isScale ? (T.SCALES[a.type] ? a.type : 'major') : T.CHORDS[a.type] ? a.type : 'maj'; const ns = isScale ? T.spellScale(r, type) : T.spellChord(r, type); const toks = isScale ? T.degTokens(type) : T.chordTokens(type);
-    return <div className="att"><p className="small"><b>{nm(r)} {isScale ? T.SCALES[type].n : T.CHORDS[type].n}</b>: {ns.map(nm).join(' ')}</p><Fretboard frets={15} compact marks={toneMarks(T.STD, ns, toks, pc(r), 'names', 0, 15)} onTap={() => {}} /><Btn onClick={() => { A.stopAll(); const t = A.now(); const b = 52 + ((pc(r) - 52) % 12 + 12) % 12; let prev = b - 1; ns.forEach((n, i) => { let m = b + ((pc(n) - pc(r)) % 12 + 12) % 12; while (m <= prev) m += 12; prev = m; if (isScale) A.note(m, t + i * 0.3, 0.5); else A.note(m, t + i * 0.02, 2); }); }}><Icon n="play" /> Hear it</Btn></div>; }
-  if (a.t === 'quiz' && DRILL_NAMES[a.type]) return <div className="att"><p className="small"><b>Show me: {DRILL_NAMES[a.type]}</b></p><FreeDrill type={a.type} count={5} label="Start" /></div>;
-  return null;
-}
-function profileText(st: any) {
-  const ds = domainStats(st); const weak = SKILLS.map((s) => ({ s, a: accOf(recOf(st, s.id)) })).filter((x) => x.a != null && x.a! < 0.8).slice(0, 6).map((x) => `${x.s.n} (${Math.round(x.a! * 100)}%)`);
-  return `Curriculum month ${currentMonth(st)} of 24. Levels by area: ${DOM_KEYS.map((d) => `${DOMS[d].short} ${ds[d].mastered + ds[d].prof}/${ds[d].n} proficient`).join(', ')}. Weak skills: ${weak.join('; ') || 'none recorded yet'}. Gear: Donner DST-550 HSS electric, Positive Grid Spark GO. Interests: indie folk, melodic and ambient worship guitar, English and Malayalam worship, fingerstyle, expressive solos; not metal or speed.`;
-}
-const TUTOR_RULES = `You are a guitar and music professor tutoring one student inside their practice app. Teach at the level shown in the student profile. Rules: explain simply with practical guitar examples and a musical analogy when useful; do not just hand over answers to theory questions: show how to derive them, and end most replies with one short question or a task that makes the student demonstrate understanding; if the student states something wrong, say so directly and correct it; if they are stuck after an explanation, switch approach (shape on the neck, sound, numbers, or a smaller step). Use the tools: show_fretboard to display a scale or chord on the neck with audio, start_quiz to give five questions on a topic. Keep replies under 180 words unless asked for more. Plain text only, no markdown tables. Never reproduce song lyrics, commercial tablature or text from published method books; you may name the student's six textbooks by title and suggest topics to read. If asked about something outside music, steer back.`;
-const QUIZ_TYPES = ['steps', 'ivNote', 'scaleDeg', 'keysig', 'chordSpell', 'diatonic', 'nns', 'transpose', 'capo', 'modes', 'secdom', 'borrowed', 'fbName', 'fbInterval', 'fbTarget', 'earInterval', 'earQuality', 'earDegree', 'earProg'];
-export function Tutor() {
-  const st = useStore(); const sample = useCapability('sample'); const msgs: any[] = st.core.tutor || []; const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [stream, setStream] = useState(''); const [err, setErr] = useState(''); const [q, setQ] = useState(''); const ab = useRef<any>(null); const end = useRef<any>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [msgs.length, stream]);
-  const send = async (content: string) => {
-    if (!content.trim() || busy || !sample) return; setErr(''); setText('');
-    const hist = [...msgs, { role: 'user', content: content.trim().slice(0, 2000) }];
-    mut('core', (c) => { c.tutor = hist.slice(-30); }); setBusy(true); setStream('');
-    const atts: any[] = [];
-    const tools = [
-      { name: 'show_fretboard', description: 'Show a scale or chord on the fretboard under your reply, with a play button.', inputSchema: { type: 'object', properties: { root: { type: 'string', description: 'Note name such as G, Bb, F#' }, kind: { type: 'string', enum: ['scale', 'chord'] }, type: { type: 'string', description: 'Scale: ' + Object.keys(T.SCALES).join(', ') + '. Chord: ' + Object.keys(T.CHORDS).join(', ') } }, required: ['root', 'kind', 'type'] }, execute: async (i: any) => { if (!T.parseNote(String(i.root))) throw new Error('Unknown root'); atts.push({ t: 'fb', root: String(i.root), kind: i.kind === 'scale' ? 'scale' : 'chord', type: String(i.type) }); return { shown: true }; } },
-      { name: 'start_quiz', description: 'Give the student a five-question interactive quiz under your reply.', inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: QUIZ_TYPES } }, required: ['topic'] }, execute: async (i: any) => { if (!QUIZ_TYPES.includes(i.topic)) throw new Error('Unknown topic'); atts.push({ t: 'quiz', type: i.topic }); return { started: true }; } },
-    ];
-    const recent = hist.slice(-12); while (recent.length && recent[0].role !== 'user') recent.shift();
-    const input = recent.map((m, i) => ({ role: m.role, content: i === 0 ? `${TUTOR_RULES}\n\nStudent profile: ${profileText(st)}\n\nStudent: ${m.content}` : m.content }));
-    try {
-      ab.current = new AbortController();
-      const out = await sample(input, { onText: ({ text }: any) => setStream(text), tools, cache: false, signal: ab.current.signal });
-      mut('core', (c) => { c.tutor = [...hist, { role: 'assistant', content: (out.text || '').slice(0, 6000), att: atts }].slice(-30); });
-    } catch (e: any) {
-      setErr(e?.code === 'rate_limited' ? 'Too many requests for now. Wait a minute and try again.' : e?.code === 'not_granted' ? 'Claude was not allowed for this page. The built-in reference below still works.' : 'The tutor could not answer. Check your connection and try again.');
-    }
-    setBusy(false); setStream('');
-  };
-  const found = q.trim().length > 1 ? SKILLS.filter((s) => (s.n + ' ' + s.ex).toLowerCase().includes(q.toLowerCase())).slice(0, 6) : [];
-  return (
-    <div className="grid">
-      <Card className="span2" title="Your guitar professor" sub={sample ? 'Answers come from Claude, using your skill profile. It can be wrong: test what it says on the instrument' : sample === null ? 'Claude is not available in this view' : 'Checking whether Claude is available'}>
-        {sample ? <>
-          <div className="chat" aria-live="polite">
-            {msgs.length === 0 && <div className="row wrap">{['Why is the vi chord minor?', 'How do I find the key of a song by ear?', 'Show me where the 3rd of each chord is in G – C – D', 'Test me on intervals'].map((s) => <button type="button" key={s} className="chip-btn" onClick={() => send(s)}>{s}</button>)}</div>}
-            {msgs.map((m, i) => <div key={i} className={cx('msg', m.role)}><p>{m.content}</p>{(m.att || []).map((a: any, j: number) => <Attachment key={j} a={a} />)}</div>)}
-            {busy && <div className="msg assistant"><p>{stream || 'Thinking…'}</p></div>}
-            <div ref={end} />
-          </div>
-          {err && <p className="verdict no">{err}</p>}
-          <form className="row" onSubmit={(e: any) => { e.preventDefault(); send(text); }}><input id="tutor-in" className="grow" aria-label="Your question" placeholder="Ask about anything you are practising" value={text} onChange={(e: any) => setText(e.target.value)} /><Btn kind="accent" type="submit" disabled={busy || !text.trim()}>Ask</Btn>{busy && <Btn onClick={() => ab.current?.abort()}>Stop</Btn>}{msgs.length > 0 && !busy && <Btn onClick={() => mut('core', (c) => { c.tutor = []; })}>Clear</Btn>}</form>
-          <p className="muted small">The first question asks your permission to use Claude from this page. The conversation is saved with your progress.</p>
-        </> : <p className="read">{sample === null ? 'This page can only reach Claude when it is opened inside Claude with permission granted. Nothing here pretends to be an AI: use the built-in reference below, which is written material from the curriculum.' : 'One moment.'}</p>}
-      </Card>
-      <Card className="span2" title="Built-in reference" sub="Written explanations from the curriculum. This is not AI">
-        <Field label="Search a concept" id="tutor-q" value={q} onChange={setQ} placeholder="e.g. triad, capo, tonic, delay" />
-        {found.map((s) => <details key={s.id} open={found.length === 1}><summary>{s.n}</summary><p className="read">{s.ex}</p><p><b>Work it out yourself:</b> {s.g}</p><button type="button" className="link" onClick={() => go(skillRoute(s.id))}>Open the lesson and its quiz</button></details>)}
-        {q.trim().length > 1 && !found.length && <Empty>No lesson matches that. Try a simpler word.</Empty>}
-      </Card>
-    </div>
-  );
-}
-
 // ================= Settings
 function saveFile(name: string, data: string) { const a = document.createElement('a'); const url = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 function GitHubSync() {
@@ -396,7 +335,7 @@ export function Settings() {
       {!claude && <InstallCard />}
       <Card className="span2" title="What works today, and what does not">
         <div className="two"><div><p className="lbl nomar">Working</p><ul className="plain small"><li>Placement assessment, adaptive daily planner, guided timed sessions</li><li>Theory engine for all 12 keys with correct note spelling</li><li>Interactive fretboard (22 frets, alternate tunings, left-handed), nine games, weak-spot map</li><li>Twelve theory tools and nineteen quiz types with derivations</li><li>Fourteen synthesized ear-training exercises with error analysis</li><li>Backing-track generator, improvisation guidance and examination mode</li><li>Metronome, speed trainer, tab with playback, Guitar Aerobics tracker</li><li>Mastery engine with spaced, delayed reassessment</li><li>Examinations with report cards, journal, analytics, song library, tone recipes</li><li>{claude ? 'Cloud sync through Claude, export and restore' : 'Install to the home screen, offline use, GitHub sync, export and restore'}</li></ul></div>
-          <div><p className="lbl nomar">Not implemented, and why</p><ul className="plain small"><li><b>Microphone pitch detection and recording.</b> {claude ? 'Pages in Claude cannot access the microphone.' : 'Not built yet.'} Playing and singing are self-assessed.</li><li><b>Chord or performance analysis by listening.</b> Not attempted.</li>{claude ? <li><b>GitHub storage.</b> Blocked inside Claude; the standalone version has it.</li> : <li><b>AI tutor and photo reading of contents pages.</b> These need Claude and work only in the copy inside Claude. The written reference works everywhere.</li>}<li><b>Standard notation.</b> Exercises use tablature and rhythm grids only.</li><li><b>Textbook chapter numbers.</b> Shown only after you enter your books' contents.</li><li><b>Saved audio files.</b> Song audio is used for the current visit only.</li>{claude && <li><b>Offline use and installing.</b> Available in the standalone version.</li>}</ul></div></div>
+          <div><p className="lbl nomar">Not implemented, and why</p><ul className="plain small"><li><b>Microphone pitch detection and recording.</b> {claude ? 'Pages in Claude cannot access the microphone.' : 'Not built yet.'} Playing and singing are self-assessed.</li><li><b>Chord or performance analysis by listening.</b> Not attempted.</li>{claude ? <li><b>GitHub storage.</b> Blocked inside Claude; the standalone version has it.</li> : <li><b>Photo reading of textbook contents pages.</b> Works only in the copy inside Claude. The AI tutor works here once you add a Claude API key on its page.</li>}<li><b>Standard notation.</b> Exercises use tablature and rhythm grids only.</li><li><b>Textbook chapter numbers.</b> Shown only after you enter your books' contents.</li><li><b>Saved audio files.</b> Song audio is used for the current visit only.</li>{claude && <li><b>Offline use and installing.</b> Available in the standalone version.</li>}</ul></div></div>
         <p className="muted small">No learning system can guarantee mastery. This one tries to raise your odds with honest assessment, immediate correction and spaced review. Built with React (open source, MIT licence). Fonts: Atkinson Hyperlegible Next and Instrument Serif (SIL Open Font Licence).</p>
       </Card>
       <Card className="span2" title="Start over"><div className="row">{confirm ? <><span>This erases all progress on every synced device.</span><Btn kind="solid" onClick={() => { resetAll(); setConfirm(false); setMsg('All progress erased.'); }}>Erase everything</Btn><Btn onClick={() => setConfirm(false)}>Cancel</Btn></> : <Btn onClick={() => setConfirm(true)}>Erase all progress</Btn>}</div></Card>

@@ -348,6 +348,9 @@ export function logFb(pos: [number, number], ok: boolean, ms: number) {
     const day = today(); const d = (l.days[day] = l.days[day] || { min: 0, k: {} }); const f = d.fb || [0, 0]; if (ok) d.fb = [f[0] + Math.min(ms, 15000), f[1] + 1];
   });
 }
+export function logMiss(type: string, prompt: string, yours: string, correct: string) {
+  mut('log', (l) => { l.miss = [...(l.miss || []), { t: type, p: String(prompt).slice(0, 180), y: String(yours).slice(0, 70), c: String(correct).slice(0, 70), d: today() }].slice(-12); });
+}
 export function logEar(type: string, tag: string, chosen: string, ok: boolean) {
   mut('log', (l) => { const e = (l.ear[type] = l.ear[type] || { n: 0, c: 0, x: {} }); e.n++; if (ok) e.c++; else if (tag && chosen) { const k = tag + '>' + chosen; e.x[k] = (e.x[k] || 0) + 1; } });
 }

@@ -226,3 +226,7 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); f
 
 ol.read { padding-left: 1.3em; } ol.read li + li { margin-top: 6px; } a.link { display: inline; }
 input[type=password] { min-height: 40px; padding: 8px 11px; border-radius: 11px; border: 1px solid var(--line2); background: var(--field); color: var(--ink); font: inherit; max-width: 100%; }
+
+.msg.assistant { white-space: normal; } .msg > * + * { margin-top: 8px; } .msg ul, .msg ol { padding-left: 1.25em; } .msg li + li { margin-top: 4px; }
+.msg code, .read code { font: 500 .9em var(--mono); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.msg .barline span { min-width: 56px; padding: 6px 8px; }

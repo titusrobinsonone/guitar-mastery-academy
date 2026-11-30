@@ -8,7 +8,8 @@ import { Icon, Toasts, go, cx, Btn } from './ui';
 import { Dashboard, Today, Curriculum, SkillPage, Textbooks, Placement } from './pages1';
 import { FretLab, TheoryLab, EarLab } from './pages2';
 import { Technique, Improv, Fingerstyle, Worship } from './pages3';
-import { Songs, ToneLab, Exams, Analytics, Journal, Tutor, Settings } from './pages4';
+import { Songs, ToneLab, Exams, Analytics, Journal, Settings } from './pages4';
+import { Tutor } from './tutor';
 const { useState, useEffect, useRef } = React;
 
 const NAV: [string, [string, string][]][] = [
